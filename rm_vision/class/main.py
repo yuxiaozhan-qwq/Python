@@ -22,18 +22,19 @@ def start_input_reader():
     _input_file.seek(0, 2)
 
 def launch_input_terminal():
-    """在新终端窗口里运行 input.py"""
+    """在新终端窗口里运行 input.py（兼容含空格路径）"""
     script_dir = os.path.dirname(os.path.abspath(__file__))
     input_script = os.path.join(script_dir, "input.py")
     python = sys.executable
 
-    if os.name == "nt":
+    if os.name == "nt":          # Windows
+        # 用 cmd /c 启动，并传一个空标题 "" 占位，避免路径被当成标题
+        # 列表传参让 Python 自动处理含空格的路径转义
         subprocess.Popen(
-            f'start cmd /k "{python}" "{input_script}"',
-            shell=True,
+            ["cmd", "/c", "start", "", python, input_script],
             cwd=script_dir,
         )
-    else:
+    else:                         # Linux / macOS
         for term in ("gnome-terminal", "konsole", "xterm",
                      "xfce4-terminal", "terminator", "x-terminal-emulator"):
             try:
