@@ -13,39 +13,68 @@ REFRESH = 0.05      # 刷新时间
 
 #---------------------------------------------------------------------------发射物类
 class Projectiles():
+    # 发射物类
     # 这里就 3 种发射物,也不涉及索敌(如生成抛物线用)和运动行为(如抛射)
+    # 添加这个类也方便后续(真有后续?)豌豆过火焰树桩
 
-    __slots__ = ('atk')
+    __slots__ = ('alive', 'atk', 'exercise_method')
     def __init__(self):
+        self.alive = False                  # 是否删除实例
         self.atk = None                     # 伤害/阳光
-        self.exercise_method = None         # 运动方式 (抛物线之类的)
+        self.exercise_method = None         # 运动方式 (平射,抛射,阳光)
 
-    def shoot(self):
+    def straight_shoot(self):
         # 平射
+        # 但没画面,这里只进行加总伤害
+        
+        hurt += self.atk
+        self.alive = True
 
-        pass
+    def produce_sun(self):
+        # 阳光
+        # 应生成一个阳光按抛物线掉落在草坪,等待玩家点击,这里直接给
+
+        sun += self.atk
+        self.alive = True
 
     def action(self):
-        # 目前只有平射可以调用,阳光应该写一个小抛物线到草坪
-
-        pass
+        # 判断调用哪个动作
+        
+        self.straight_shoot
 
 
 class Pea(Projectiles):
-    # 豌豆
+    # 普通豌豆类
+    # 可能可以加个豌豆作为 3 种豌豆的父类
 
     __slots__ = ()
     def __init__(self):
-        self.atk = 20
+        self.alive = False                  # 是否删除实例
+        self.atk = 20                       # 伤害/阳光
+        self.exercise_method = '平射'        # 运动方式 (平射,抛射,阳光)
 
 
 class Snow_Pea(Projectiles):
+    # 寒冰豌豆类
+    # 但是没有减速效果
+
     __slots__ = ()
+    def __init__(self):
+        self.alive = False                  # 是否删除实例        
+        self.atk = 20                       # 伤害/阳光
+        self.exercise_method = '平射'        # 运动方式 (平射,抛射,阳光)
     pass
 
 
 class Sun(Projectiles):
+    # 阳光
+    # 实际上还有小阳光
+
     __slots__ = ()
+    def __init__(self):
+        self.alive = False                  # 是否删除实例        
+        self.atk = 25                       # 伤害/阳光
+        self.exercise_method = '阳光'        # 运动方式 (平射,抛射,阳光)
     pass
 
 
@@ -53,9 +82,12 @@ class Sun(Projectiles):
 
 #---------------------------------------------------------------------------植物类
 class Plants():
-    __slots__ = ('hp', 'projectile_type', 'projectile_quantity', 'attack_range', 'start_time', 
-                 'action_interval', 'sun_cost', 'recharge', 'planting_location', 'plant_type')
+    # 植物类
+
+    __slots__ = ('alive', 'hp', 'projectile_type', 'projectile_quantity', 'attack_range',
+                 'start_time', 'action_interval','sun_cost', 'recharge', 'planting_location', 'plant_type')
     def __init__(self):
+        self.alive = False                   # 是否删除实例  
         self.hp = None                       # 生命值
         self.projectile_type = None          # 发射物类型
         self.projectile_quantity = None      # 发射物数量 (ps:三发豌豆,杨桃之类的还得讨论运动行为)
@@ -68,6 +100,7 @@ class Plants():
         self.plant_type = None               # 植物类型 (生产,平射,投射,灰烬,垫脚等. 进行动作规定,但具体实现可能得重构)
 
     def shoot(self):
+        # 生成发射物
         # 实际上应根据 攻击/伤害 范围决定是否执行
 
         for _ in range(self.projectile_quantity):
@@ -91,9 +124,10 @@ class Plants():
 
 
 class Peashooter(Plants):
-    # 豌豆射手
+    # 豌豆射手类
     __slots__ = ()
     def __init__(self):
+        self.alive = False                   # 是否删除实例  
         self.hp = 300                        # 生命值
         self.projectile_type = '豌豆'         # 发射物类型
         self.projectile_quantity = 1         # 发射物数量
@@ -109,23 +143,22 @@ class Peashooter(Plants):
 
 
 #---------------------------------------------------------------------------全局变量
+# 字典  实体名:类
 PROJECTILES_CLASS = {
     '豌豆':Pea,
     '寒冰豌豆':Snow_Pea,
     '阳光':Sun,
 }
-
 PLANTS_CLASS = {
     '豌豆射手':Peashooter,
 }
 
+# 字典  实体编号:实例
 projectiles_example = {}
-
 plants_example = {}
 
-sun = 100
-
-hurt = 0
+sun = 100           # 阳光数
+hurt = 0            # 造成的总伤害
 
 
 
@@ -165,11 +198,35 @@ def use_action(examples):
         example.action()
 
 
+def clean_die(examples):
+    # 遍历实体状态,回收死亡实体编号
+
+    dead = []
+    for name, example in examples.items():
+        print(example.alive)
+        if example.alive:
+            dead.append(name)
+    for name in dead:
+        del examples[name]
+
+
 def main():
+    # -.-
+
     while True:
+        decided('豌豆射手')
+
         use_action(plants_example)
         use_action(projectiles_example)
-        time.sleep(REFRESH)
+
+        clean_die(plants_example)
+        clean_die(projectiles_example)
+
+        print(projectiles_example)
+        print(sun)
+        print(hurt)
+
+        time.sleep(1)
 
 
 
