@@ -14,6 +14,44 @@ from math import ceil
 SPEED = 1           # 时间流速
 REFRESH = 0.05      # 刷新时间
 
+SLOT_COUNT = 5          # 动态槽数量
+FIXED_LINES = 12        # 固定行数量
+TOTAL_LINES = FIXED_LINES + SLOT_COUNT
+
+def LINES():
+    # 固定行显示
+
+    lines = [
+        f'豌豆射手:{plants_quantity['豌豆射手']}',
+        f'固定行 2',
+        f'固定行 3',
+        f'固定行 4',
+        f'固定行 5',
+        f'固定行 6',
+        f'固定行 7',
+        f'固定行 8',
+        f'固定行 9',
+        f'固定行 10',
+        f'阳光:{sun}',
+        f'造成伤害:{hurt}',
+    ]
+    return lines
+
+# 函数字典  实体名:类
+def PROJECTILES_CLASS():
+    class_ = {
+        '豌豆':Pea,
+        '寒冰豌豆':Snow_Pea,
+        '阳光':Sun,
+    }    
+    return class_
+
+def PLANTS_CLASS():
+    class_ = {
+        '豌豆射手':Peashooter,
+    }
+    return class_
+
 
 
 
@@ -169,7 +207,7 @@ class Plants():
 
         for _ in range(self.projectile_quantity):
             # 未体现发射多次的时间间隔,此为一口气全部射出
-            numbered_exampled(self.projectile_type, projectiles_example, PROJECTILES_CLASS)
+            numbered_exampled(self.projectile_type, projectiles_example, PROJECTILES_CLASS())
 
     def boom(self):
         pass
@@ -207,24 +245,19 @@ class Peashooter(Plants):
 
 
 #---------------------------------------------------------------------------全局变量
-# 字典  实体名:类
-PROJECTILES_CLASS = {
-    '豌豆':Pea,
-    '寒冰豌豆':Snow_Pea,
-    '阳光':Sun,
-}
-PLANTS_CLASS = {
-    '豌豆射手':Peashooter,
-}
-
 # 字典  实体编号:实例
 projectiles_example = {}
 plants_example = {}
 
-sun = 100           # 阳光数
-hurt = 0            # 造成的总伤害
+plants_quantity = {}    # 当前植物数量
+for name in PLANTS_CLASS().keys():
+    # 初始化
+    plants_quantity[name] = 0
 
-word_list = []      # 需要打印的语句,嵌套['打印语句', 次数]
+sun = 100               # 阳光数
+hurt = 0                # 造成的总伤害
+
+word_queue = []          # 需要打印的语句,嵌套['打印语句', 次数]
 
 
 
@@ -234,10 +267,10 @@ def decided(name):
     # 判断传入实体的类,而后调用生成实例
     # 实际上 projectiles 是系统生成,不用判断直接生成即可
 
-    if name in PLANTS_CLASS:
-        numbered_exampled(name, plants_example, PLANTS_CLASS)
-    elif name in PROJECTILES_CLASS:
-        numbered_exampled(name, projectiles_example, PROJECTILES_CLASS)
+    if name in PLANTS_CLASS():
+        numbered_exampled(name, plants_example, PLANTS_CLASS())
+    elif name in PROJECTILES_CLASS():
+        numbered_exampled(name, projectiles_example, PROJECTILES_CLASS())
 
 
 def numbered_exampled(name, example_dict, class_dict):
@@ -247,6 +280,8 @@ def numbered_exampled(name, example_dict, class_dict):
     while f'{name}{num}' in example_dict:
         num += 1
     example_dict[f'{name}{num}'] = class_dict[name]()
+    if example_dict is plants_example:
+        plants_quantity[name] += 1
 
 
 def time_difference(start_time):
@@ -271,6 +306,8 @@ def clean_die(examples):
             dead.append(name)
     for name in dead:
         del examples[name]
+        if examples is plants_example:
+            plants_quantity[name.rstrip("0123456789")] -= 1
 
 
 def input_name():
@@ -280,28 +317,42 @@ def input_name():
     if name is not None and name != "" and name != "__start__":
         if name == "q":
             os._exit(0)
-        elif name in PLANTS_CLASS:
+        elif name in PLANTS_CLASS():
             input_word(f'{name}已种植')
             decided(name)
         else:
             input_word(f'{name}不是已有植物')
 
 
-def input_word(word, time = 3):
+def input_word(word, time = 2):
     # 将持续打印一段时间文字根据刷新时间换算为打印几次
 
-    global word_list
-    word_list.append([word, ceil(time / REFRESH)])
+    global word_queue
+    word_queue.append([word, ceil(time / REFRESH)])
+    if len(word_queue) > SLOT_COUNT:
+        word_queue.pop(0)
 
 
 def print_word():
     # 打印文字一段时间
 
-    for name_count in word_list[:]:
+    # 清屏
+    print("\033[2J\033[H", end="")
+
+    # 固定行
+    for line in LINES():
+        print(line)
+
+    # 动态槽
+    for name_count in word_queue[:]:
         print(name_count[0])
         name_count[1] -= 1
         if name_count[1] <= 0:
-            word_list.remove(name_count)
+            word_queue.remove(name_count)
+
+    # 补空槽
+    for _ in range(max(0, SLOT_COUNT - len(word_queue))):
+        print()
 
 
 def initialize():
