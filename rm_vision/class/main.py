@@ -1,5 +1,63 @@
 #---------------------------------------------------------------------------导入库
 import time
+import os
+import sys
+import subprocess
+
+
+
+
+#---------------------------------------------------------------------------AI非堵塞输入（双终端·文件版）
+
+INPUT_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "input.txt")
+
+_input_file = None
+_game_started = False
+
+def start_input_reader():
+    """清空并打开输入文件，读指针移到末尾"""
+    global _input_file
+    open(INPUT_FILE, "w", encoding="utf-8").close()
+    _input_file = open(INPUT_FILE, "r", encoding="utf-8")
+    _input_file.seek(0, 2)
+
+def launch_input_terminal():
+    """在新终端窗口里运行 input.py"""
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    input_script = os.path.join(script_dir, "input.py")
+    python = sys.executable
+
+    if os.name == "nt":
+        subprocess.Popen(
+            f'start cmd /k "{python}" "{input_script}"',
+            shell=True,
+            cwd=script_dir,
+        )
+    else:
+        for term in ("gnome-terminal", "konsole", "xterm",
+                     "xfce4-terminal", "terminator", "x-terminal-emulator"):
+            try:
+                subprocess.Popen([term, "--", python, input_script], cwd=script_dir)
+                return
+            except FileNotFoundError:
+                continue
+        if sys.platform == "darwin":
+            subprocess.Popen([
+                "osascript", "-e",
+                f'tell application "Terminal" do script "{python} {input_script}"'
+            ])
+
+def read_input_nonblocking():
+    """
+    非阻塞读取一行输入。
+    有输入返回该行（不含换行符、已去空格）；无输入返回 None。
+    """
+    if _input_file is None:
+        return None
+    line = _input_file.readline()
+    if not line:
+        return None
+    return line.rstrip("\n").replace(" ", "")
 
 
 
@@ -174,8 +232,6 @@ def decided(name):
         numbered_exampled(name, plants_example, PLANTS_CLASS)
     elif name in PROJECTILES_CLASS:
         numbered_exampled(name, projectiles_example, PROJECTILES_CLASS)
-    else:
-        pass # 不合法
 
 
 def numbered_exampled(name, example_dict, class_dict):
@@ -211,10 +267,43 @@ def clean_die(examples):
         del examples[name]
 
 
+def input_name():
+    # 读取用户输入,判断是否合法
+
+    name = read_input_nonblocking()
+    if name is not None and name != "" and name != "__start__":
+        if name in PLANTS_CLASS:
+            decided(name)
+        else:
+            pass
+
+
+def print_word():
+    pass
+
+
 def main():
     # -.-
+    global _game_started
 
+    print("介绍语句")
+    start_input_reader()          # 先清空 input.txt，再开终端 B
+    launch_input_terminal()       # 自动拉起 input.py 终端
+    print("已打开输入终端，请在那里按 Enter 开始游戏")
+    print("等待开始信号...")
+
+    # 等待开始信号（也走文件通道，不阻塞 input()）
+    while not _game_started:
+        name = read_input_nonblocking()
+        if name == "__start__":
+            _game_started = True
+            print("游戏开始！")
+        time.sleep(REFRESH)
+
+    # 主循环
     while True:
+        input_name()
+
         use_action(plants_example)
         use_action(projectiles_example)
 
