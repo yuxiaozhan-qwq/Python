@@ -27,6 +27,7 @@ class Projectiles():
         # 平射
         # 但没画面,这里只进行加总伤害
         
+        global hurt
         hurt += self.atk
         self.alive = True
 
@@ -34,13 +35,14 @@ class Projectiles():
         # 阳光
         # 应生成一个阳光按抛物线掉落在草坪,等待玩家点击,这里直接给
 
+        global sun
         sun += self.atk
         self.alive = True
 
     def action(self):
         # 判断调用哪个动作
         
-        self.straight_shoot
+        self.straight_shoot()
 
 
 class Pea(Projectiles):
@@ -203,7 +205,6 @@ def clean_die(examples):
 
     dead = []
     for name, example in examples.items():
-        print(example.alive)
         if example.alive:
             dead.append(name)
     for name in dead:
@@ -214,19 +215,13 @@ def main():
     # -.-
 
     while True:
-        decided('豌豆射手')
-
         use_action(plants_example)
         use_action(projectiles_example)
 
         clean_die(plants_example)
         clean_die(projectiles_example)
 
-        print(projectiles_example)
-        print(sun)
-        print(hurt)
-
-        time.sleep(1)
+        time.sleep(REFRESH)
 
 
 
