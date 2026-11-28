@@ -13,16 +13,21 @@ REFRESH = 0.05      # 刷新时间
 
 #---------------------------------------------------------------------------发射物类
 class Projectiles():
-    # 这里就 3 种发射物类型,也不涉及索敌(如生成抛物线用)和运动行为(如抛射)
+    # 这里就 3 种发射物,也不涉及索敌(如生成抛物线用)和运动行为(如抛射)
 
     __slots__ = ('atk')
     def __init__(self):
         self.atk = None                     # 伤害/阳光
+        self.exercise_method = None         # 运动方式 (抛物线之类的)
 
     def shoot(self):
+        # 平射
+
         pass
 
     def action(self):
+        # 目前只有平射可以调用,阳光应该写一个小抛物线到草坪
+
         pass
 
 
@@ -117,6 +122,10 @@ PLANTS_CLASS = {
 projectiles_example = {}
 
 plants_example = {}
+
+sun = 100
+
+hurt = 0
 
 
 
