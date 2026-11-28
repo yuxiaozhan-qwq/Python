@@ -11,14 +11,14 @@ def main():
         f.write("__start__\n")
         f.flush()
 
-        print("游戏已开始。输入植物名创建，输入 quit 退出。")
+        print("游戏已开始。输入植物名创建，输入 q 退出。")
         while True:
             try:
                 s = input("命令> ")
             except EOFError:
                 break
-            if s.strip() == "quit":
-                f.write("quit\n")
+            if s.strip() == "q":
+                f.write("q\n")
                 f.flush()
                 break
             f.write(s + "\n")

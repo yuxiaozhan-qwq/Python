@@ -273,7 +273,9 @@ def input_name():
 
     name = read_input_nonblocking()
     if name is not None and name != "" and name != "__start__":
-        if name in PLANTS_CLASS:
+        if name == "q":
+            os._exit(0)
+        elif name in PLANTS_CLASS:
             decided(name)
         else:
             pass
