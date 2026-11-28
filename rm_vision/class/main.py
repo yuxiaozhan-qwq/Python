@@ -1,14 +1,24 @@
 #---------------------------------------------------------------------------导入库
 import time
+
 import os
 import sys
 import subprocess
 
+from math import ceil
 
 
 
-#---------------------------------------------------------------------------AI非堵塞输入（双终端·文件版）
 
+#---------------------------------------------------------------------------常量设置
+SPEED = 1           # 时间流速
+REFRESH = 0.05      # 刷新时间
+
+
+
+
+#--------------------------------------------------------------------------- AI 非堵塞输入（双终端·文件版）
+# ps:这一块涉及的库还没系统学过,照抄 AI 的
 INPUT_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "input.txt")
 
 _input_file = None
@@ -59,13 +69,6 @@ def read_input_nonblocking():
     if not line:
         return None
     return line.rstrip("\n").replace(" ", "")
-
-
-
-
-#---------------------------------------------------------------------------常量设置
-SPEED = 1           # 时间流速
-REFRESH = 0.05      # 刷新时间
 
 
 
@@ -221,6 +224,8 @@ plants_example = {}
 sun = 100           # 阳光数
 hurt = 0            # 造成的总伤害
 
+word_list = []      # 需要打印的语句,嵌套['打印语句', 次数]
+
 
 
 
@@ -276,17 +281,32 @@ def input_name():
         if name == "q":
             os._exit(0)
         elif name in PLANTS_CLASS:
+            input_word(f'{name}已种植')
             decided(name)
         else:
-            pass
+            input_word(f'{name}不是已有植物')
+
+
+def input_word(word, time = 3):
+    # 将持续打印一段时间文字根据刷新时间换算为打印几次
+
+    global word_list
+    word_list.append([word, ceil(time / REFRESH)])
 
 
 def print_word():
-    pass
+    # 打印文字一段时间
+
+    for name_count in word_list[:]:
+        print(name_count[0])
+        name_count[1] -= 1
+        if name_count[1] <= 0:
+            word_list.remove(name_count)
 
 
-def main():
-    # -.-
+def initialize():
+    # 初始化,介绍游戏
+
     global _game_started
 
     print("介绍语句")
@@ -301,9 +321,13 @@ def main():
         if name == "__start__":
             _game_started = True
             print("游戏开始！")
-        time.sleep(REFRESH)
+        time.sleep(0.05)
 
-    # 主循环
+
+def main():
+    # -.-
+
+    initialize()
     while True:
         input_name()
 
@@ -312,6 +336,8 @@ def main():
 
         clean_die(plants_example)
         clean_die(projectiles_example)
+
+        print_word()
 
         time.sleep(REFRESH)
 
