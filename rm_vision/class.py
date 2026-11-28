@@ -1,44 +1,5 @@
 #---------------------------------------------------------------------------导入库
 import time
-# 用于实现非堵塞输入,代码是 AI 写的,好多库没学过,不会用qwq
-from sys import stdin
-from threading import Thread
-from queue import Queue, Empty
-
-
-
-
-#---------------------------------------------------------------------------非堵塞输入AI
-
-# ---------- 内部初始化（模块加载时执行一次） ----------
-
-_input_queue = Queue()
-
-def _reader():
-    # 后台读线程函数
-
-    while True:
-        try:
-            _input_queue.put(stdin.readline())
-        except Exception:
-            break
-
-def start_input_reader():
-    """启动后台读线程（只启动一次）"""
-    Thread(target=_reader, daemon=True).start()
-
-
-# ---------- 对外唯一函数 ----------
-def read_input_nonblocking():
-    """
-    非阻塞读取一行输入。
-    有输入返回该行（不含换行符）；无输入返回 None。
-    """
-    try:
-        line = _input_queue.get_nowait()
-    except Empty:
-        return None
-    return line.rstrip("\n").replace(" ", "")
 
 
 
@@ -213,6 +174,8 @@ def decided(name):
         numbered_exampled(name, plants_example, PLANTS_CLASS)
     elif name in PROJECTILES_CLASS:
         numbered_exampled(name, projectiles_example, PROJECTILES_CLASS)
+    else:
+        pass # 不合法
 
 
 def numbered_exampled(name, example_dict, class_dict):
@@ -248,31 +211,10 @@ def clean_die(examples):
         del examples[name]
 
 
-def input_name():
-    # 读取用户输入,判断是否合法
-
-    name = read_input_nonblocking()
-    if name is not None and name != "":
-        if name in PLANTS_CLASS:
-            decided(name)
-        else:
-            pass
-
-
-def print_word():
-    pass
-
-
 def main():
     # -.-
 
-    input()
-    start_input_reader()
-
     while True:
-        print('123')
-        input_name()
-
         use_action(plants_example)
         use_action(projectiles_example)
 
