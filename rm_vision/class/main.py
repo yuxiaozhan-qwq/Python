@@ -138,6 +138,7 @@ class Projectiles():
     def action(self):
         # 判断调用哪个动作
         
+        pass
         self.straight_shoot()
 
 
@@ -191,7 +192,7 @@ class Plants():
         self.projectile_quantity = None      # 发射物数量 (ps:三发豌豆,杨桃之类的还得讨论运动行为)
         self.attack_range = None             # 攻击/伤害 范围 (ps:在这里没用上,感觉应该通过这个参数写一个索敌方法,然后执行动作方法)
         self.start_time = time.monotonic()   # 动作开始时间
-        self.action_interval = None          # 攻击速度/生产间隔/准备时间 (这里第一次动作就需要完整等完时间,实际上不应该)
+        self.action_interval = None          # 攻击速度/生产间隔/准备时间
         self.sun_cost = None                 # 消耗阳光
         self.recharge = None                 # 卡片冷却
         self.planting_location = None        # 可种植地块 (草地,水面,屋顶,睡莲,花盆)
@@ -217,12 +218,13 @@ class Plants():
             if self.plant_type in ('生产', '平射', '投射'):
                 self.shoot()
             elif self.plant_type == '灰烬':
-                pass
+                self.boom()
             # 对于坚果,南瓜套在不同生命值有不同插图,可以考虑在这里引用
 
 
 class Peashooter(Plants):
     # 豌豆射手类
+
     __slots__ = ()
     def __init__(self):
         self.alive = False                   # 是否删除实例  
