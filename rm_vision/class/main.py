@@ -5,8 +5,6 @@ import os
 import sys
 import subprocess
 
-from math import ceil
-
 
 
 
@@ -15,8 +13,6 @@ SPEED = 1           # 时间流速
 REFRESH = 0.05      # 刷新时间
 
 SLOT_COUNT = 5          # 动态槽数量
-FIXED_LINES = 12        # 固定行数量
-TOTAL_LINES = FIXED_LINES + SLOT_COUNT
 
 def LINES():
     # 固定行显示
@@ -324,11 +320,12 @@ def input_name():
             input_word(f'{name}不是已有植物')
 
 
-def input_word(word, time = 2):
-    # 将持续打印一段时间文字根据刷新时间换算为打印几次
+def input_word(word, time_ = 2):
+    # 将持续打印一段时间文字换算为打印到什么时候结束
 
     global word_queue
-    word_queue.append([word, ceil(time / REFRESH)])
+    time_ += time.monotonic()
+    word_queue.append([word, time_])
     if len(word_queue) > SLOT_COUNT:
         word_queue.pop(0)
 
@@ -344,15 +341,16 @@ def print_word():
         print(line)
 
     # 动态槽
-    for name_count in word_queue[:]:
-        print(name_count[0])
-        name_count[1] -= 1
-        if name_count[1] <= 0:
-            word_queue.remove(name_count)
+    for word in word_queue:
+        print(word[0])
+    now = time.monotonic()
+    word_queue[:] = [word for word in word_queue if now < word[1]]
 
     # 补空槽
     for _ in range(max(0, SLOT_COUNT - len(word_queue))):
         print()
+
+    sys.stdout.flush()
 
 
 def initialize():
