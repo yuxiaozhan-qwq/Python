@@ -113,11 +113,14 @@ class Projectiles():
     # 这里就 3 种发射物,也不涉及索敌(如生成抛物线用)和运动行为(如抛射)
     # 添加这个类也方便后续(真有后续?)豌豆过火焰树桩
 
-    __slots__ = ('alive', 'atk', 'exercise_method')
+    '''
+    atk = int                               # 伤害/阳光
+    exercise_method = str                   # 运动方式 (平射,抛射,阳光)
+    '''
+
+    __slots__ = ('alive')
     def __init__(self):
         self.alive = False                  # 是否删除实例
-        self.atk = None                     # 伤害/阳光
-        self.exercise_method = None         # 运动方式 (平射,抛射,阳光)
 
     def straight_shoot(self):
         # 平射
@@ -138,43 +141,46 @@ class Projectiles():
     def action(self):
         # 判断调用哪个动作
         
-        pass
-        self.straight_shoot()
+        if self.exercise_method == '平射':
+            self.straight_shoot()
+        elif self.exercise_method == '阳光':
+            self.produce_sun()
 
 
 class Pea(Projectiles):
     # 普通豌豆类
     # 可能可以加个豌豆作为 3 种豌豆的父类
 
+    atk = 20                                # 伤害/阳光
+    exercise_method = '平射'                 # 运动方式 (平射,抛射,阳光)
+
     __slots__ = ()
     def __init__(self):
         self.alive = False                  # 是否删除实例
-        self.atk = 20                       # 伤害/阳光
-        self.exercise_method = '平射'        # 运动方式 (平射,抛射,阳光)
 
 
 class Snow_Pea(Projectiles):
     # 寒冰豌豆类
     # 但是没有减速效果
 
+    atk = 20                                # 伤害/阳光
+    exercise_method = '平射'                 # 运动方式 (平射,抛射,阳光)
+
     __slots__ = ()
     def __init__(self):
         self.alive = False                  # 是否删除实例        
-        self.atk = 20                       # 伤害/阳光
-        self.exercise_method = '平射'        # 运动方式 (平射,抛射,阳光)
-    pass
 
 
 class Sun(Projectiles):
     # 阳光
     # 实际上还有小阳光
 
+    atk = 25                                # 伤害/阳光
+    exercise_method = '阳光'                 # 运动方式 (平射,抛射,阳光)
+
     __slots__ = ()
     def __init__(self):
         self.alive = False                  # 是否删除实例        
-        self.atk = 25                       # 伤害/阳光
-        self.exercise_method = '阳光'        # 运动方式 (平射,抛射,阳光)
-    pass
 
 
 
@@ -183,20 +189,23 @@ class Sun(Projectiles):
 class Plants():
     # 植物类
 
-    __slots__ = ('alive', 'hp', 'projectile_type', 'projectile_quantity', 'attack_range',
-                 'start_time', 'action_interval','sun_cost', 'recharge', 'planting_location', 'plant_type')
+    '''
+    projectile_type = str                    # 发射物类型
+    projectile_quantity = int                # 发射物数量 (ps:三发豌豆,杨桃之类的还得讨论运动行为)
+    attack_range = None                      # 攻击/伤害 范围 (ps:在这里没用上,感觉应该通过这个参数写一个索敌方法,然后执行动作方法)
+    action_interval = float                  # 攻击速度/生产间隔/准备时间
+    sun_cost = int                           # 消耗阳光
+    recharge = None                          # 卡片冷却
+    planting_location = tuple                # 可种植地块 (草地,水面,屋顶,睡莲,花盆)
+    plant_type = str                         # 植物类型 (生产,平射,投射,灰烬,垫脚等. 进行动作规定,但具体实现可能得重构)
+    '''
+
+    __slots__ = ('alive', 'hp', 'start_time')
     def __init__(self):
         self.alive = False                   # 是否删除实例  
         self.hp = None                       # 生命值
-        self.projectile_type = None          # 发射物类型
-        self.projectile_quantity = None      # 发射物数量 (ps:三发豌豆,杨桃之类的还得讨论运动行为)
-        self.attack_range = None             # 攻击/伤害 范围 (ps:在这里没用上,感觉应该通过这个参数写一个索敌方法,然后执行动作方法)
         self.start_time = time.monotonic()   # 动作开始时间
-        self.action_interval = None          # 攻击速度/生产间隔/准备时间
-        self.sun_cost = None                 # 消耗阳光
-        self.recharge = None                 # 卡片冷却
-        self.planting_location = None        # 可种植地块 (草地,水面,屋顶,睡莲,花盆)
-        self.plant_type = None               # 植物类型 (生产,平射,投射,灰烬,垫脚等. 进行动作规定,但具体实现可能得重构)
+
 
     def shoot(self):
         # 生成发射物
@@ -225,19 +234,20 @@ class Plants():
 class Peashooter(Plants):
     # 豌豆射手类
 
+    projectile_type = '豌豆'                  # 发射物类型
+    projectile_quantity = 1                  # 发射物数量
+    attack_range = None                      # 攻击/伤害 范围
+    action_interval = 1.4                    # 攻击速度/生产间隔/准备时间
+    sun_cost = 100                           # 消耗阳光
+    recharge = 7.5                           # 卡片冷却
+    planting_location = ('草地', '睡莲', '花盆') # 可种植地块 (草地,水面,屋顶,睡莲,花盆)
+    plant_type = '平射'                       # 植物类型 (生产,平射,投射,灰烬,垫脚等)
+
     __slots__ = ()
     def __init__(self):
         self.alive = False                   # 是否删除实例  
         self.hp = 300                        # 生命值
-        self.projectile_type = '豌豆'         # 发射物类型
-        self.projectile_quantity = 1         # 发射物数量
-        self.attack_range = None             # 攻击/伤害 范围
         self.start_time = time.monotonic()   # 动作开始时间
-        self.action_interval = 1.4           # 攻击速度/生产间隔/准备时间
-        self.sun_cost = 100                  # 消耗阳光
-        self.recharge = 7.5                  # 卡片冷却
-        self.planting_location = ('草地', '睡莲', '花盆') # 可种植地块 (草地,水面,屋顶,睡莲,花盆)
-        self.plant_type = '平射'              # 植物类型 (生产,平射,投射,灰烬,垫脚等)
 
 
 
