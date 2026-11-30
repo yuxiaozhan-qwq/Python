@@ -1,5 +1,7 @@
 #---------------------------------------------------------------------------导入库
+
 import time
+from random import randint
 
 import os
 import sys
@@ -9,17 +11,21 @@ import subprocess
 
 
 #---------------------------------------------------------------------------常量设置
-SPEED = 1           # 时间流速
+
+SPEED = 1           # 时间流速,目前没用
 REFRESH = 0.05      # 刷新时间
 
 SLOT_COUNT = 5          # 动态槽数量
 
 def LINES():
     # 固定行显示
+    # 严格来说这玩意不算常量,放这里是方便改
+
+    now = time.monotonic()
 
     lines = [
-        f'豌豆射手:{plants_quantity['豌豆射手']}',
-        f'固定行 2',
+        f'豌豆射手   数量:{plants_quantity['豌豆射手']}\t冷却:{PLANTS_CLASS()['豌豆射手'].next_plant - now}',
+        f' 向日葵    数量:{plants_quantity['向日葵']}\t',
         f'固定行 3',
         f'固定行 4',
         f'固定行 5',
@@ -45,6 +51,7 @@ def PROJECTILES_CLASS():
 def PLANTS_CLASS():
     class_ = {
         '豌豆射手':Peashooter,
+        '向日葵':Sunflower
     }
     return class_
 
@@ -52,6 +59,7 @@ def PLANTS_CLASS():
 
 
 #--------------------------------------------------------------------------- AI 非堵塞输入（双终端·文件版）
+
 # ps:这一块涉及的库还没系统学过,照抄 AI 的
 INPUT_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "input.txt")
 
@@ -108,6 +116,7 @@ def read_input_nonblocking():
 
 
 #---------------------------------------------------------------------------发射物类
+
 class Projectiles():
     # 发射物类
     # 这里就 3 种发射物,也不涉及索敌(如生成抛物线用)和运动行为(如抛射)
@@ -172,7 +181,7 @@ class Snow_Pea(Projectiles):
 
 
 class Sun(Projectiles):
-    # 阳光
+    # 阳光类
     # 实际上还有小阳光
 
     atk = 25                                # 伤害/阳光
@@ -186,25 +195,28 @@ class Sun(Projectiles):
 
 
 #---------------------------------------------------------------------------植物类
+
 class Plants():
     # 植物类
 
     '''
+    next_plant = folat                       # 下次种植时间 (注意有些植物有开局冷却)
+
     projectile_type = str                    # 发射物类型
     projectile_quantity = int                # 发射物数量 (ps:三发豌豆,杨桃之类的还得讨论运动行为)
     attack_range = None                      # 攻击/伤害 范围 (ps:在这里没用上,感觉应该通过这个参数写一个索敌方法,然后执行动作方法)
     action_interval = float                  # 攻击速度/生产间隔/准备时间
     sun_cost = int                           # 消耗阳光
-    recharge = None                          # 卡片冷却
+    recharge = float                         # 卡片冷却
     planting_location = tuple                # 可种植地块 (草地,水面,屋顶,睡莲,花盆)
     plant_type = str                         # 植物类型 (生产,平射,投射,灰烬,垫脚等. 进行动作规定,但具体实现可能得重构)
     '''
 
-    __slots__ = ('alive', 'hp', 'start_time')
+    __slots__ = ('alive', 'hp', 'next_action')
     def __init__(self):
         self.alive = False                   # 是否删除实例  
         self.hp = None                       # 生命值
-        self.start_time = time.monotonic()   # 动作开始时间
+        self.next_action = time.monotonic()  # 下次动作时间
 
 
     def shoot(self):
@@ -221,18 +233,46 @@ class Plants():
     def action(self):
         # 判断动作冷却,而后执行动作
 
-        time_df = time_difference(self.start_time)
-        if time_df >= self.action_interval:
-            self.start_time = time.monotonic()
+        now = time.monotonic()
+        if now >= self.next_action:
+            self.next_action = now + self.action_interval
             if self.plant_type in ('生产', '平射', '投射'):
                 self.shoot()
             elif self.plant_type == '灰烬':
                 self.boom()
             # 对于坚果,南瓜套在不同生命值有不同插图,可以考虑在这里引用
 
+    @classmethod
+    def plant(cls, name):
+        # 判断是否可以种植植物
+
+        global sun
+        now = time.monotonic()
+
+        if now < cls.next_plant:
+            input_word(f'{name}未冷却完毕')
+            return
+        
+        if sun < cls.sun_cost:
+            input_word('阳光不足')
+            return
+        if cls.planting_location[0] == 'plant':
+            pass
+
+        elif '草地' not in cls.planting_location:
+            input_word(f'{name}不能种植在草地上')
+            return
+        
+        cls.next_plant = now + cls.recharge
+        sun -= cls.sun_cost
+        numbered_exampled(name, plants_example, PLANTS_CLASS())
+        input_word(f'{name}已种植')
+
 
 class Peashooter(Plants):
     # 豌豆射手类
+
+    next_plant = time.monotonic()            # 下次种植时间
 
     projectile_type = '豌豆'                  # 发射物类型
     projectile_quantity = 1                  # 发射物数量
@@ -247,12 +287,34 @@ class Peashooter(Plants):
     def __init__(self):
         self.alive = False                   # 是否删除实例  
         self.hp = 300                        # 生命值
-        self.start_time = time.monotonic()   # 动作开始时间
+        self.next_action = time.monotonic() + 0.3 # 下次动作时间
+
+
+class Sunflower(Plants):
+    # 向日葵类
+
+    next_plant = time.monotonic()            # 下次种植时间
+
+    projectile_type = '阳光'                  # 发射物类型
+    projectile_quantity = 1                  # 发射物数量
+    attack_range = None                      # 攻击/伤害 范围
+    action_interval = 24                     # 攻击速度/生产间隔/准备时间
+    sun_cost = 50                            # 消耗阳光
+    recharge = 7.5                           # 卡片冷却
+    planting_location = ('草地', '睡莲', '花盆') # 可种植地块 (草地,水面,屋顶,睡莲,花盆)
+    plant_type = '生产'                       # 植物类型 (生产,平射,投射,灰烬,垫脚等)
+
+    __slots__ = ()
+    def __init__(self):
+        self.alive = False                   # 是否删除实例  
+        self.hp = 300                        # 生命值
+        self.next_action = time.monotonic() + randint(300, 1250) / 100 # 下次动作时间
 
 
 
 
 #---------------------------------------------------------------------------全局变量
+
 # 字典  实体编号:实例
 projectiles_example = {}
 plants_example = {}
@@ -271,15 +333,6 @@ word_queue = []          # 需要打印的语句,嵌套['打印语句', 次数]
 
 
 #---------------------------------------------------------------------------函数
-def decided(name):
-    # 判断传入实体的类,而后调用生成实例
-    # 实际上 projectiles 是系统生成,不用判断直接生成即可
-
-    if name in PLANTS_CLASS():
-        numbered_exampled(name, plants_example, PLANTS_CLASS())
-    elif name in PROJECTILES_CLASS():
-        numbered_exampled(name, projectiles_example, PROJECTILES_CLASS())
-
 
 def numbered_exampled(name, example_dict, class_dict):
     # 给实体编号并生成实例存入字典
@@ -290,12 +343,6 @@ def numbered_exampled(name, example_dict, class_dict):
     example_dict[f'{name}{num}'] = class_dict[name]()
     if example_dict is plants_example:
         plants_quantity[name] += 1
-
-
-def time_difference(start_time):
-    # 根据时间流速换算时间差
-
-    return (time.monotonic() - start_time) * SPEED
 
 
 def use_action(examples):
@@ -326,8 +373,7 @@ def input_name():
         if name == "q":
             os._exit(0)
         elif name in PLANTS_CLASS():
-            input_word(f'{name}已种植')
-            decided(name)
+            PLANTS_CLASS()[name].plant(name)
         else:
             input_word(f'{name}不是已有植物')
 
@@ -381,7 +427,6 @@ def initialize():
         name = read_input_nonblocking()
         if name == "__start__":
             _game_started = True
-            print("游戏开始！")
         time.sleep(0.05)
 
 
@@ -406,5 +451,6 @@ def main():
 
 
 #---------------------------------------------------------------------------运行
+
 if __name__ == "__main__":
     main()

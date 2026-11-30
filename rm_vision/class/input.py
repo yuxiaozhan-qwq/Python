@@ -14,7 +14,7 @@ def main():
         print("游戏已开始。输入植物名创建，输入 q 退出。")
         while True:
             try:
-                s = input("命令> ")
+                s = input("种植> ")
             except EOFError:
                 break
             if s.strip() == "q":
