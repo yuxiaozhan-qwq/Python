@@ -12,7 +12,7 @@ import subprocess
 
 #---------------------------------------------------------------------------常量设置
 
-SPEED = 1           # 时间流速,目前没用
+SPEED = 10           # 时间流速,目前没用
 REFRESH = 0.05      # 刷新时间
 
 SLOT_COUNT = 5          # 动态槽数量
@@ -277,9 +277,9 @@ class Peashooter(Plants):
     projectile_type = '豌豆'                  # 发射物类型
     projectile_quantity = 1                  # 发射物数量
     attack_range = None                      # 攻击/伤害 范围
-    action_interval = 1.4                    # 攻击速度/生产间隔/准备时间
+    action_interval = 1.4 / SPEED            # 攻击速度/生产间隔/准备时间
     sun_cost = 100                           # 消耗阳光
-    recharge = 7.5                           # 卡片冷却
+    recharge = 7.5 / SPEED                   # 卡片冷却
     planting_location = ('草地', '睡莲', '花盆') # 可种植地块 (草地,水面,屋顶,睡莲,花盆)
     plant_type = '平射'                       # 植物类型 (生产,平射,投射,灰烬,垫脚等)
 
@@ -287,7 +287,7 @@ class Peashooter(Plants):
     def __init__(self):
         self.alive = False                   # 是否删除实例  
         self.hp = 300                        # 生命值
-        self.next_action = time.monotonic() + 0.3 # 下次动作时间
+        self.next_action = (time.monotonic() + 0.3) / SPEED # 下次动作时间
 
 
 class Sunflower(Plants):
@@ -298,9 +298,9 @@ class Sunflower(Plants):
     projectile_type = '阳光'                  # 发射物类型
     projectile_quantity = 1                  # 发射物数量
     attack_range = None                      # 攻击/伤害 范围
-    action_interval = 24                     # 攻击速度/生产间隔/准备时间
+    action_interval = 24 / SPEED             # 攻击速度/生产间隔/准备时间
     sun_cost = 50                            # 消耗阳光
-    recharge = 7.5                           # 卡片冷却
+    recharge = 7.5 / SPEED                   # 卡片冷却
     planting_location = ('草地', '睡莲', '花盆') # 可种植地块 (草地,水面,屋顶,睡莲,花盆)
     plant_type = '生产'                       # 植物类型 (生产,平射,投射,灰烬,垫脚等)
 
@@ -308,7 +308,7 @@ class Sunflower(Plants):
     def __init__(self):
         self.alive = False                   # 是否删除实例  
         self.hp = 300                        # 生命值
-        self.next_action = time.monotonic() + randint(300, 1250) / 100 # 下次动作时间
+        self.next_action = (time.monotonic() + randint(300, 1250) / 100) / SPEED # 下次动作时间
 
 
 
