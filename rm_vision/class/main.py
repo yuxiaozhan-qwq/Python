@@ -2,6 +2,7 @@
 
 import time
 from random import randint
+from math import ceil
 
 import os
 import sys
@@ -17,28 +18,6 @@ REFRESH = 0.05      # 刷新时间
 
 SLOT_COUNT = 5          # 动态槽数量
 
-def LINES():
-    # 固定行显示
-    # 严格来说这玩意不算常量,放这里是方便改
-
-    now = time.monotonic()
-
-    lines = [
-        f'豌豆射手   数量:{plants_quantity['豌豆射手']}\t冷却:{PLANTS_CLASS()['豌豆射手'].next_plant - now}',
-        f' 向日葵    数量:{plants_quantity['向日葵']}\t',
-        f'固定行 3',
-        f'固定行 4',
-        f'固定行 5',
-        f'固定行 6',
-        f'固定行 7',
-        f'固定行 8',
-        f'固定行 9',
-        f'固定行 10',
-        f'阳光:{sun}',
-        f'造成伤害:{hurt}',
-    ]
-    return lines
-
 # 函数字典  实体名:类
 def PROJECTILES_CLASS():
     class_ = {
@@ -51,7 +30,9 @@ def PROJECTILES_CLASS():
 def PLANTS_CLASS():
     class_ = {
         '豌豆射手':Peashooter,
-        '向日葵':Sunflower
+        '向日葵':Sunflower,
+        '樱桃炸弹':Cherry_bomb,
+        '坚果':Wall_nut
     }
     return class_
 
@@ -201,6 +182,7 @@ class Plants():
 
     '''
     next_plant = folat                       # 下次种植时间 (注意有些植物有开局冷却)
+    count = int                              # 种植植物数量
 
     projectile_type = str                    # 发射物类型
     projectile_quantity = int                # 发射物数量 (ps:三发豌豆,杨桃之类的还得讨论运动行为)
@@ -228,7 +210,14 @@ class Plants():
             numbered_exampled(self.projectile_type, projectiles_example, PROJECTILES_CLASS())
 
     def boom(self):
-        pass
+        # 灰烬植物造成伤害
+
+        global hurt
+        hurt += 1800
+        input_word('樱桃炸弹boom')
+        # 目前只有樱桃炸弹,可以加个植物名的类属性来调用,另外窝瓜的'声音'要改一下
+        self.alive = True
+
 
     def action(self):
         # 判断动作冷却,而后执行动作
@@ -256,10 +245,21 @@ class Plants():
         if sun < cls.sun_cost:
             input_word('阳光不足')
             return
+        
         if cls.planting_location[0] == 'plant':
-            pass
+            name_parent = cls.planting_location[1]
+            if PLANTS_CLASS()[name_parent].count <= 0:
+                input_word(f'场上没有{name_parent}')
+                return
+
+            num = 1
+            while f'{name_parent}{num}' not in plants_example:
+                num += 1
+            plants_example[f'{name_parent}{num}'].alive = True
+            PLANTS_CLASS()[name_parent].count -= 1
 
         elif '草地' not in cls.planting_location:
+            # 目前只有草地地块,写死代码
             input_word(f'{name}不能种植在草地上')
             return
         
@@ -273,6 +273,7 @@ class Peashooter(Plants):
     # 豌豆射手类
 
     next_plant = time.monotonic()            # 下次种植时间
+    count = 0                                # 种植植物数量
 
     projectile_type = '豌豆'                  # 发射物类型
     projectile_quantity = 1                  # 发射物数量
@@ -287,13 +288,14 @@ class Peashooter(Plants):
     def __init__(self):
         self.alive = False                   # 是否删除实例  
         self.hp = 300                        # 生命值
-        self.next_action = (time.monotonic() + 0.3) / SPEED # 下次动作时间
+        self.next_action = time.monotonic() + (0.3 / SPEED) # 下次动作时间
 
 
 class Sunflower(Plants):
     # 向日葵类
 
     next_plant = time.monotonic()            # 下次种植时间
+    count = 0                                # 种植植物数量
 
     projectile_type = '阳光'                  # 发射物类型
     projectile_quantity = 1                  # 发射物数量
@@ -308,7 +310,51 @@ class Sunflower(Plants):
     def __init__(self):
         self.alive = False                   # 是否删除实例  
         self.hp = 300                        # 生命值
-        self.next_action = (time.monotonic() + randint(300, 1250) / 100) / SPEED # 下次动作时间
+        self.next_action = time.monotonic() + ((randint(300, 1250) / 100) / SPEED) # 下次动作时间
+
+
+class Cherry_bomb(Plants):
+    # 樱桃炸弹类
+
+    next_plant = time.monotonic() + 35 / SPEED # 下次种植时间
+    count = 0                                # 种植植物数量
+
+    projectile_type = None                   # 发射物类型
+    projectile_quantity = None               # 发射物数量
+    attack_range = None                      # 攻击/伤害 范围
+    action_interval = 1 / SPEED              # 攻击速度/生产间隔/准备时间
+    sun_cost = 150                           # 消耗阳光
+    recharge = 50 / SPEED                    # 卡片冷却
+    planting_location = ('草地', '睡莲', '花盆') # 可种植地块 (草地,水面,屋顶,睡莲,花盆)
+    plant_type = '灰烬'                       # 植物类型 (生产,平射,投射,灰烬,垫脚等)
+
+    __slots__ = ()
+    def __init__(self):
+        self.alive = False                   # 是否删除实例  
+        self.hp = 300                        # 生命值
+        self.next_action = time.monotonic() + self.action_interval # 下次动作时间
+
+
+class Wall_nut(Plants):
+    # 坚果类
+
+    next_plant = time.monotonic() + 20 / SPEED # 下次种植时间
+    count = 0                                # 种植植物数量
+
+    projectile_type = None                   # 发射物类型
+    projectile_quantity = None               # 发射物数量
+    attack_range = None                      # 攻击/伤害 范围
+    action_interval = None                   # 攻击速度/生产间隔/准备时间
+    sun_cost = 50                            # 消耗阳光
+    recharge = 30 / SPEED                    # 卡片冷却
+    planting_location = ('草地', '睡莲', '花盆') # 可种植地块 (草地,水面,屋顶,睡莲,花盆)
+    plant_type = '防御'                       # 植物类型 (生产,平射,投射,灰烬,垫脚等)
+
+    __slots__ = ()
+    def __init__(self):
+        self.alive = False                   # 是否删除实例  
+        self.hp = 4000                       # 生命值
+        self.next_action = None              # 下次动作时间
 
 
 
@@ -319,12 +365,7 @@ class Sunflower(Plants):
 projectiles_example = {}
 plants_example = {}
 
-plants_quantity = {}    # 当前植物数量
-for name in PLANTS_CLASS().keys():
-    # 初始化
-    plants_quantity[name] = 0
-
-sun = 100               # 阳光数
+sun = 10000               # 阳光数
 hurt = 0                # 造成的总伤害
 
 word_queue = []          # 需要打印的语句,嵌套['打印语句', 次数]
@@ -342,7 +383,7 @@ def numbered_exampled(name, example_dict, class_dict):
         num += 1
     example_dict[f'{name}{num}'] = class_dict[name]()
     if example_dict is plants_example:
-        plants_quantity[name] += 1
+        class_dict[name].count += 1
 
 
 def use_action(examples):
@@ -362,7 +403,7 @@ def clean_die(examples):
     for name in dead:
         del examples[name]
         if examples is plants_example:
-            plants_quantity[name.rstrip("0123456789")] -= 1
+            PLANTS_CLASS()[name.rstrip("0123456789")].count -= 1
 
 
 def input_name():
@@ -376,6 +417,28 @@ def input_name():
             PLANTS_CLASS()[name].plant(name)
         else:
             input_word(f'{name}不是已有植物')
+
+
+def get_lines():
+    # 输出固定行文本列表
+
+    lines = []
+    now = time.monotonic()
+    for name, class_ in PLANTS_CLASS().items():
+
+        time_ = class_.next_plant - now
+        if time_ > 0:
+            time_ = ceil(time_ * 10) / 10
+        else:
+            time_ = 0
+
+        lines.append(f'{name:<7}{'冷却:' + str(time_):<10}{'数量:' + str(class_.count)}')
+
+    lines.append(f'阳光:{sun}')
+    lines.append(f'造成伤害:{hurt}')
+
+    return lines
+
 
 
 def input_word(word, time_ = 2):
@@ -395,7 +458,7 @@ def print_word():
     print("\033[2J\033[H", end="")
 
     # 固定行
-    for line in LINES():
+    for line in get_lines():
         print(line)
 
     # 动态槽
