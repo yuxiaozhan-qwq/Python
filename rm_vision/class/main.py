@@ -13,10 +13,10 @@ import subprocess
 
 #---------------------------------------------------------------------------常量设置
 
-SPEED = 10           # 时间流速,目前没用
-REFRESH = 0.05      # 刷新时间
+SPEED = 1           # 时间流速
+REFRESH = 0.05      # 刷新时间,实际会略高
 
-SLOT_COUNT = 5          # 动态槽数量
+SLOT_COUNT = 6          # 动态槽数量
 
 # 函数字典  实体名:类
 def PROJECTILES_CLASS():
@@ -32,7 +32,12 @@ def PLANTS_CLASS():
         '豌豆射手':Peashooter,
         '向日葵':Sunflower,
         '樱桃炸弹':Cherry_bomb,
-        '坚果':Wall_nut
+        '坚果':Wall_nut,
+        '寒冰射手':Snow_peashooter,
+        '双发射手':Repeater,
+        '睡莲':Lily_pad,
+        '机枪射手':Gatling_pea,
+        '双子向日葵':Twin_sunflower
     }
     return class_
 
@@ -223,7 +228,7 @@ class Plants():
         # 判断动作冷却,而后执行动作
 
         now = time.monotonic()
-        if now >= self.next_action:
+        if self.next_action != None and now >= self.next_action:
             self.next_action = now + self.action_interval
             if self.plant_type in ('生产', '平射', '投射'):
                 self.shoot()
@@ -256,7 +261,6 @@ class Plants():
             while f'{name_parent}{num}' not in plants_example:
                 num += 1
             plants_example[f'{name_parent}{num}'].alive = True
-            PLANTS_CLASS()[name_parent].count -= 1
 
         elif '草地' not in cls.planting_location:
             # 目前只有草地地块,写死代码
@@ -272,7 +276,7 @@ class Plants():
 class Peashooter(Plants):
     # 豌豆射手类
 
-    next_plant = time.monotonic()            # 下次种植时间
+    next_plant = 0                           # 下次种植时间
     count = 0                                # 种植植物数量
 
     projectile_type = '豌豆'                  # 发射物类型
@@ -294,7 +298,7 @@ class Peashooter(Plants):
 class Sunflower(Plants):
     # 向日葵类
 
-    next_plant = time.monotonic()            # 下次种植时间
+    next_plant = 0                           # 下次种植时间
     count = 0                                # 种植植物数量
 
     projectile_type = '阳光'                  # 发射物类型
@@ -316,7 +320,7 @@ class Sunflower(Plants):
 class Cherry_bomb(Plants):
     # 樱桃炸弹类
 
-    next_plant = time.monotonic() + 35 / SPEED # 下次种植时间
+    next_plant = 35 / SPEED                  # 下次种植时间
     count = 0                                # 种植植物数量
 
     projectile_type = None                   # 发射物类型
@@ -338,7 +342,7 @@ class Cherry_bomb(Plants):
 class Wall_nut(Plants):
     # 坚果类
 
-    next_plant = time.monotonic() + 20 / SPEED # 下次种植时间
+    next_plant = 20 / SPEED                  # 下次种植时间
     count = 0                                # 种植植物数量
 
     projectile_type = None                   # 发射物类型
@@ -357,6 +361,116 @@ class Wall_nut(Plants):
         self.next_action = None              # 下次动作时间
 
 
+class Snow_peashooter(Plants):
+    # 寒冰射手类
+
+    next_plant = 0                           # 下次种植时间
+    count = 0                                # 种植植物数量
+
+    projectile_type = '寒冰豌豆'              # 发射物类型
+    projectile_quantity = 1                  # 发射物数量
+    attack_range = None                      # 攻击/伤害 范围
+    action_interval = 1.4 / SPEED            # 攻击速度/生产间隔/准备时间
+    sun_cost = 175                           # 消耗阳光
+    recharge = 7.5 / SPEED                   # 卡片冷却
+    planting_location = ('草地', '睡莲', '花盆') # 可种植地块 (草地,水面,屋顶,睡莲,花盆)
+    plant_type = '平射'                       # 植物类型 (生产,平射,投射,灰烬,垫脚等)
+
+    __slots__ = ()
+    def __init__(self):
+        self.alive = False                   # 是否删除实例  
+        self.hp = 300                        # 生命值
+        self.next_action = time.monotonic() + (0.3 / SPEED) # 下次动作时间
+
+
+class Repeater(Plants):
+    # 双发射手类
+
+    next_plant = 0                           # 下次种植时间
+    count = 0                                # 种植植物数量
+
+    projectile_type = '豌豆'                  # 发射物类型
+    projectile_quantity = 2                  # 发射物数量
+    attack_range = None                      # 攻击/伤害 范围
+    action_interval = 1.4 / SPEED            # 攻击速度/生产间隔/准备时间
+    sun_cost = 200                           # 消耗阳光
+    recharge = 7.5 / SPEED                   # 卡片冷却
+    planting_location = ('草地', '睡莲', '花盆') # 可种植地块 (草地,水面,屋顶,睡莲,花盆)
+    plant_type = '平射'                       # 植物类型 (生产,平射,投射,灰烬,垫脚等)
+
+    __slots__ = ()
+    def __init__(self):
+        self.alive = False                   # 是否删除实例  
+        self.hp = 300                        # 生命值
+        self.next_action = time.monotonic() + (0.3 / SPEED) # 下次动作时间
+
+
+class Lily_pad(Plants):
+    # 睡莲类
+
+    next_plant = 0                           # 下次种植时间
+    count = 0                                # 种植植物数量
+
+    projectile_type = None                   # 发射物类型
+    projectile_quantity = None               # 发射物数量
+    attack_range = None                      # 攻击/伤害 范围
+    action_interval = None                   # 攻击速度/生产间隔/准备时间
+    sun_cost = 25                            # 消耗阳光
+    recharge = 7.5 / SPEED                   # 卡片冷却
+    planting_location = ('水面')              # 可种植地块 (草地,水面,屋顶,睡莲,花盆)
+    plant_type = '垫脚'                       # 植物类型 (生产,平射,投射,灰烬,垫脚等)
+
+    __slots__ = ()
+    def __init__(self):
+        self.alive = False                   # 是否删除实例  
+        self.hp = 300                        # 生命值
+        self.next_action = None              # 下次动作时间
+
+
+class Gatling_pea(Plants):
+    # 机枪射手类
+
+    next_plant = 35 / SPEED                  # 下次种植时间
+    count = 0                                # 种植植物数量
+
+    projectile_type = '豌豆'                  # 发射物类型
+    projectile_quantity = 4                  # 发射物数量
+    attack_range = None                      # 攻击/伤害 范围
+    action_interval = 1.4 / SPEED            # 攻击速度/生产间隔/准备时间
+    sun_cost = 250                           # 消耗阳光
+    recharge = 50 / SPEED                    # 卡片冷却
+    planting_location = ('plant', '双发射手') # 可种植地块 (草地,水面,屋顶,睡莲,花盆)
+    plant_type = '平射'                       # 植物类型 (生产,平射,投射,灰烬,垫脚等)
+
+    __slots__ = ()
+    def __init__(self):
+        self.alive = False                   # 是否删除实例  
+        self.hp = 300                        # 生命值
+        self.next_action = time.monotonic() + (0.3 / SPEED) # 下次动作时间
+
+
+class Twin_sunflower(Plants):
+    # 双子向日葵类
+
+    next_plant = 35 / SPEED                  # 下次种植时间
+    count = 0                                # 种植植物数量
+
+    projectile_type = '阳光'                  # 发射物类型
+    projectile_quantity = 2                  # 发射物数量
+    attack_range = None                      # 攻击/伤害 范围
+    action_interval = 24 / SPEED             # 攻击速度/生产间隔/准备时间
+    sun_cost = 150                           # 消耗阳光
+    recharge = 50 / SPEED                    # 卡片冷却
+    planting_location = ('plant', '向日葵')   # 可种植地块 (草地,水面,屋顶,睡莲,花盆)
+    plant_type = '生产'                       # 植物类型 (生产,平射,投射,灰烬,垫脚等)
+
+    __slots__ = ()
+    def __init__(self):
+        self.alive = False                   # 是否删除实例  
+        self.hp = 300                        # 生命值
+        self.next_action = time.monotonic() + ((randint(300, 1250) / 100) / SPEED) # 下次动作时间
+
+
 
 
 #---------------------------------------------------------------------------全局变量
@@ -365,7 +479,7 @@ class Wall_nut(Plants):
 projectiles_example = {}
 plants_example = {}
 
-sun = 10000               # 阳光数
+sun = 100               # 阳光数
 hurt = 0                # 造成的总伤害
 
 word_queue = []          # 需要打印的语句,嵌套['打印语句', 次数]
@@ -440,7 +554,6 @@ def get_lines():
     return lines
 
 
-
 def input_word(word, time_ = 2):
     # 将持续打印一段时间文字换算为打印到什么时候结束
 
@@ -491,6 +604,11 @@ def initialize():
         if name == "__start__":
             _game_started = True
         time.sleep(0.05)
+
+    # 初始化种植冷却
+    now = time.monotonic()
+    for class_ in PLANTS_CLASS().values():
+        class_.next_plant += now
 
 
 def main():
